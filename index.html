@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Freedom Dashboard | by Vitavie</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .feature-card { transition: all 0.3s ease; }
+        .feature-card:hover { transform: translateY(-4px); }
+        .content-hidden { display: none; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .spinner { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased">
+
+    <div class="max-w-4xl mx-auto px-4 py-12 relative">
+        
+        <div class="absolute top-4 right-4 z-50">
+            <button onclick="toggleSettings()" class="p-2 bg-white rounded-full shadow-md hover:bg-stone-100 transition border border-stone-200">
+                <span class="text-xl">⚙️</span>
+            </button>
+            <div id="settings-panel" class="content-hidden absolute right-0 mt-2 p-4 bg-white rounded-2xl shadow-xl border border-stone-200 w-72 glass">
+                <h4 class="text-xs font-bold uppercase text-stone-400 mb-2 tracking-widest">Настройки доступа</h4>
+                <p class="text-[10px] text-stone-500 mb-3 leading-tight">Введите ваш Gemini API Key для активации ИИ-функций. Ключ хранится только в вашем браузере.</p>
+                <input type="password" id="api-key-input" class="w-full text-xs p-2 border border-stone-200 rounded-lg mb-2 focus:ring-1 focus:ring-teal-500 outline-none" placeholder="AIzaSy...">
+                <button onclick="saveApiKey()" class="w-full bg-stone-800 text-white text-xs font-bold py-2 rounded-lg hover:bg-stone-900 transition">Сохранить ключ</button>
+            </div>
+        </div>
+
+        <header class="text-center mb-16">
+            <div class="inline-flex items-center gap-2 bg-teal-50 text-teal-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-6 border border-teal-100 shadow-sm">
+                <span>🤖</span> Новая эра ИИ-ассистентов
+            </div>
+            <h1 class="text-4xl md:text-5xl font-black text-slate-900 mb-6 leading-tight">
+                Ваша свобода через <span class="text-teal-600">делегирование</span>
+            </h1>
+            <p class="text-lg text-slate-600 max-w-2xl mx-auto">
+                Внедрите ИИ-ассистентов сегодня, чтобы завтра вернуть себе время для жизни.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+            <div class="bg-white p-8 rounded-3xl shadow-sm border border-stone-200 text-center">
+                <span class="text-5xl font-black text-teal-600" id="kpi-counter">0+</span>
+                <p class="text-[10px] font-bold text-slate-400 uppercase mt-2">ИИ на созвоне</p>
+            </div>
+            <div class="md:col-span-2 bg-white p-6 rounded-3xl shadow-sm border border-stone-200">
+                <div class="chart-container"><canvas id="impactChart"></canvas></div>
+            </div>
+        </div>
+
+        <section class="bg-slate-900 text-white rounded-3xl p-8 md:p-10 mb-16 shadow-2xl relative">
+            <h2 class="text-2xl font-bold mb-2">Интерактивная Лаборатория ИИ</h2>
+            <p class="text-slate-400 mb-6 text-sm">Проверьте мощь технологий: вставьте текст встречи для анализа.</p>
+            
+            <textarea id="ai-input" class="w-full bg-slate-800 border-none rounded-2xl p-4 text-slate-200 placeholder-slate-500 focus:ring-1 focus:ring-teal-500 mb-6 outline-none h-32 text-sm" placeholder="Введите здесь содержание вашей встречи..."></textarea>
+            
+            <div class="flex flex-wrap gap-4 mb-8">
+                <button onclick="runSummarizer()" class="bg-teal-500 hover:bg-teal-400 text-slate-900 font-bold py-3 px-6 rounded-xl transition flex items-center gap-2">
+                    <span id="sum-text">✨ Саммари</span>
+                </button>
+                <button onclick="runTTS()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-6 rounded-xl transition flex items-center gap-2">
+                    <span id="tts-text">🔊 Озвучить</span>
+                </button>
+            </div>
+
+            <div id="result-box" class="content-hidden bg-slate-800 p-6 rounded-2xl border border-slate-700">
+                <div id="ai-output" class="text-slate-300 text-sm leading-relaxed whitespace-pre-wrap"></div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+            <div onclick="this.querySelector('p').classList.toggle('hidden')" class="feature-card bg-white p-6 rounded-3xl border border-stone-200 cursor-pointer text-center">
+                <div class="text-3xl mb-4">🤖</div>
+                <h4 class="font-bold mb-1">Автопилот</h4>
+                <p class="text-xs text-slate-500 hidden mt-2">ИИ заменяет рутинное ведение протоколов встреч.</p>
+            </div>
+            <div onclick="this.querySelector('p').classList.toggle('hidden')" class="feature-card bg-white p-6 rounded-3xl border border-stone-200 cursor-pointer text-center">
+                <div class="text-3xl mb-4">🎯</div>
+                <h4 class="font-bold mb-1">Фокус</h4>
+                <p class="text-xs text-slate-500 hidden mt-2">Уделяйте внимание людям, а не конспектам.</p>
+            </div>
+            <div onclick="this.querySelector('p').classList.toggle('hidden')" class="feature-card bg-white p-6 rounded-3xl border border-stone-200 cursor-pointer text-center">
+                <div class="text-3xl mb-4">⚡</div>
+                <h4 class="font-bold mb-1">Результат</h4>
+                <p class="text-xs text-slate-500 hidden mt-2">Отчет по встрече готов через 3 минуты, а не часы.</p>
+            </div>
+        </div>
+
+        <div class="bg-teal-600 rounded-3xl p-10 text-center text-white shadow-xl">
+            <h2 class="text-3xl font-black mb-6">Готовы масштабироваться?</h2>
+            <button onclick="contactMe()" class="inline-block bg-white text-teal-700 font-black py-4 px-10 rounded-full hover:bg-teal-50 transition shadow-lg transform hover:scale-105">
+                Написать в WhatsApp 💬
+            </button>
+        </div>
+
+        <footer class="mt-12 text-center text-stone-400 text-[10px] uppercase tracking-widest">
+            <p>© Vitavie AI | Построено на технологиях Gemini 2.5</p>
+        </footer>
+    </div>
+
+    <script>
+        // Кодировка номера: KzIxNjkzMzUxOTAz = +21693351903
+        function contactMe() {
+            const secret = "KzIxNjkzMzUxOTAz";
+            window.open("https://wa.me/" + atob(secret).replace('+', ''), "_blank");
+        }
+
+        // Логика API ключа
+        function toggleSettings() { document.getElementById('settings-panel').classList.toggle('content-hidden'); }
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value;
+            if (key) {
+                localStorage.setItem('gemini_key', key);
+                alert("Ключ сохранен локально!");
+                toggleSettings();
+            }
+        }
+        function getApiKey() { return localStorage.getItem('gemini_key'); }
+
+        // Общая функция для вызова ИИ
+        async function callAI(url, payload) {
+            const key = getApiKey();
+            if (!key) { alert("Пожалуйста, введите API Key в настройках (иконка ⚙️)"); return null; }
+            try {
+                const res = await fetch(`${url}?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                return await res.json();
+            } catch (e) { return null; }
+        }
+
+        // Саммари
+        async function runSummarizer() {
+            const input = document.getElementById('ai-input').value;
+            if (!input) return;
+            const outText = document.getElementById('ai-output');
+            const outBox = document.getElementById('result-box');
+            
+            document.getElementById('sum-text').innerText = "⏳ Анализирую...";
+            
+            const data = await callAI('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent', {
+                contents: [{ parts: [{ text: `Сделай краткое саммари этой встречи: ${input}` }] }]
+            });
+
+            if (data) {
+                outText.innerText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                outBox.classList.remove('content-hidden');
+            }
+            document.getElementById('sum-text').innerText = "✨ Саммари";
+        }
+
+        // Озвучка
+        async function runTTS() {
+            const input = document.getElementById('ai-input').value || "Искусственный интеллект готов к работе.";
+            document.getElementById('tts-text').innerText = "⏳ Генерирую звук...";
+            
+            const data = await callAI('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', {
+                contents: [{ parts: [{ text: input.substring(0, 200) }] }],
+                generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } }
+            });
+
+            if (data) {
+                const pcm64 = data.candidates[0].content.parts[0].inlineData.data;
+                playWav(pcm64, 24000);
+            }
+            document.getElementById('tts-text').innerText = "🔊 Озвучить";
+        }
+
+        function playWav(base64, rate) {
+            const bin = atob(base64);
+            const buf = new ArrayBuffer(44 + bin.length);
+            const view = new DataView(buf);
+            const s = (o, s) => { for (let i=0; i<s.length; i++) view.setUint8(o+i, s.charCodeAt(i)); };
+            s(0, 'RIFF'); view.setUint32(4, 36 + bin.length, true); s(8, 'WAVE'); s(12, 'fmt ');
+            view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true); s(36, 'data'); view.setUint32(40, bin.length, true);
+            for (let i=0; i<bin.length; i++) view.setUint8(44+i, bin.charCodeAt(i));
+            new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))).play();
+        }
+
+        // Инициализация графиков
+        window.onload = () => {
+            new Chart(document.getElementById('impactChart'), {
+                type: 'bar', data: { labels: ['Человек', 'ИИ'], datasets: [{ data: [120, 3], backgroundColor: ['#e7e5e4', '#0d9488'], borderRadius: 12 }] },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } } }
+            });
+            let c = 0; const i = setInterval(() => { c++; document.getElementById('kpi-counter').innerText = c + "+"; if(c>=3) clearInterval(i); }, 300);
+        };
+    </script>
+</body>
+</html>
